@@ -162,6 +162,10 @@ function App({ account }: AppProps) {
       return
     }
     if (connections.length === 0) {
+      if (isDesktop()) {
+        setMode('connections')
+        return
+      }
       const role = account?.role || 'user'
       if (canOpenPage(role, 'sys')) setMode('sys')
       else if (canOpenPage(role, 'permApply')) setMode('permApply')
@@ -173,13 +177,14 @@ function App({ account }: AppProps) {
 
   function openWorkPage(page: AppMode) {
     const role = account?.role || 'user'
-    if (page === 'connections' || page === 'settings') {
+    const desktop = isDesktop()
+    if (!desktop && (page === 'connections' || page === 'settings')) {
       if (canOpenPage(role, 'sys')) {
         setMode('sys')
         return
       }
     }
-    if (page !== 'query' && !canOpenPage(role, page) && !isDesktop()) {
+    if (page !== 'query' && !canOpenPage(role, page, desktop)) {
       setBanner(t('nav.forbidden'))
       return
     }
@@ -557,12 +562,12 @@ function App({ account }: AppProps) {
 
   const workspaceHistory = activeTask?.messages || []
 
-  // SQL 查询占满主区：隐藏任务侧栏（新建任务 / 会话列表 / 设置入口）。
-  // DB 工具版始终无任务侧栏；Web 登录态始终用顶部导航放连接 / LLM / 用户等入口。
+  // DB 工具版始终无任务侧栏；Web SQL 面隐藏侧栏（顶部导航提供入口）。
+  // 桌面端两个工作面都保留侧栏，左下角设置入口与 Agent 面一致。
   const dbtool = uiEdition === 'dbtool'
   const webTopNav = !isDesktop() && !!account
   const hideTaskSidebar =
-    dbtool || (mode === 'work' && workSurface === 'sql')
+    dbtool || (!isDesktop() && mode === 'work' && workSurface === 'sql')
 
   return (
     <div className={`layout${hideTaskSidebar ? ' sql-focus' : ''}${webTopNav ? ' dbtool-edition' : ''}`}>
@@ -832,16 +837,18 @@ function App({ account }: AppProps) {
               )
             })()}
           </div>
-        {mode === 'connections' && account?.role === 'admin' && (
-          <ConnectionsView
-            connections={connections}
-            connectedIds={connectedIds}
-            activeId={activeConnId}
-            onSelect={setActiveConnId}
-            onEdit={(c) => setEditing(c)}
-            onDelete={handleDeleteConn}
-            onAdd={() => setEditing(emptyConnection())}
-          />
+        {mode === 'connections' && (isDesktop() || account?.role === 'admin') && (
+          <div className="conn-page">
+            <ConnectionsView
+              connections={connections}
+              connectedIds={connectedIds}
+              activeId={activeConnId}
+              onSelect={setActiveConnId}
+              onEdit={(c) => setEditing(c)}
+              onDelete={handleDeleteConn}
+              onAdd={() => setEditing(emptyConnection())}
+            />
+          </div>
         )}
         {mode === 'sys' && account?.role === 'admin' && (
           <SysSettingsView
@@ -855,7 +862,7 @@ function App({ account }: AppProps) {
           />
         )}
         {mode === 'prefs' && <PrefsView />}
-        {mode === 'settings' && account?.role === 'admin' && <SettingsView />}
+        {mode === 'settings' && (isDesktop() || account?.role === 'admin') && <SettingsView />}
         {mode === 'profile' && account && (
           <ProfileView onUpdated={account.onProfileUpdated} />
         )}
@@ -880,7 +887,7 @@ function App({ account }: AppProps) {
           onManage={() => {
             setPickConnPurpose(null)
             setPendingAgentSend(null)
-            openWorkPage(account?.role === 'admin' ? 'sys' : 'permApply')
+            openWorkPage(isDesktop() ? 'connections' : account?.role === 'admin' ? 'sys' : 'permApply')
           }}
           onPick={(id) => {
             const purpose = pickConnPurpose

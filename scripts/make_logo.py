@@ -79,6 +79,19 @@ def render_mark(size: int) -> Image.Image:
     return img
 
 
+def render_appicon(canvas: int = 1024, art: int = 826) -> Image.Image:
+    """macOS app icon: transparent margin around the squircle (Apple ~80% art).
+
+    Full-bleed art makes the Dock icon render larger than neighbouring apps.
+    Ai-Shell uses 826/1024 (99px margin) — match that.
+    """
+    mark = render_mark(art)
+    img = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    off = (canvas - art) // 2
+    img.paste(mark, (off, off), mark)
+    return img
+
+
 def main() -> None:
     ASSETS.mkdir(parents=True, exist_ok=True)
     BUILD.mkdir(parents=True, exist_ok=True)
@@ -91,7 +104,7 @@ def main() -> None:
     logo.save(ASSETS / "logo.png", optimize=True)
     print("wrote", ASSETS / "logo.png")
 
-    appicon = render_mark(512)
+    appicon = render_appicon()
     appicon.save(BUILD / "appicon.png", optimize=True)
     print("wrote", BUILD / "appicon.png")
 

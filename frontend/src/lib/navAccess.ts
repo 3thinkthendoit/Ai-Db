@@ -1,7 +1,9 @@
 import type { AppMode } from '../types'
 
-/** Top-nav / settings pages allowed for a session role (web). */
-export function navPagesForRole(role: string): AppMode[] {
+/** Top-nav / settings pages allowed for a session role (web) or the desktop build. */
+export function navPagesForRole(role: string, desktop = false): AppMode[] {
+  // Desktop has no account / approval flow: local workbench + connections only.
+  if (desktop) return ['query', 'connections']
   const r = (role || 'user').toLowerCase()
   if (r === 'admin') {
     return ['query', 'dba', 'perms', 'admin', 'sys']
@@ -13,7 +15,11 @@ export function navPagesForRole(role: string): AppMode[] {
   return ['query', 'dba', 'permApply']
 }
 
-export function canOpenPage(role: string, page: AppMode): boolean {
+export function canOpenPage(role: string, page: AppMode, desktop = false): boolean {
+  if (desktop) {
+    // Local pages: workbench / prefs / LLM settings plus the desktop nav list.
+    return page === 'work' || page === 'prefs' || page === 'settings' || navPagesForRole(role, true).includes(page)
+  }
   if (page === 'work' || page === 'profile' || page === 'prefs') return true
   // legacy aliases: connections / LLM settings live under sys for admin
   if (page === 'connections' || page === 'settings') {

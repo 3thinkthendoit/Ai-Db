@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { canOpenPage, navPagesForRole } from '../lib/navAccess'
+import { isDesktop } from '../lib/api'
 import { AppMode } from '../types'
 
 const GEAR = 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M12 3v2.5 M12 18.5V21 M4.2 7.5l2.2 1.3 M17.6 15.2l2.2 1.3 M4.2 16.5l2.2-1.3 M17.6 8.8l2.2-1.3'
@@ -10,6 +11,7 @@ const PAGE_ICONS: Record<string, string> = {
   prefs: 'M4 8h10 M18 8h2 M14 8a2 2 0 1 0 0-.01 M4 16h2 M10 16h10 M8 16a2 2 0 1 0 0-.01',
   query: 'M5 4h14a1 1 0 0 1 1 1v3H4V5a1 1 0 0 1 1-1z M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z M7 14h5 M7 17h8',
   sys: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
+  connections: 'M7 4h10a1 1 0 0 1 1 1v5H6V5a1 1 0 0 1 1-1z M6 12h12v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7z',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5',
   admin: 'M8 10V8a4 4 0 1 1 8 0v2 M6 10h12v10H6z',
   dba: 'M4 6h16v4H4z M4 14h16v4H4z M8 8v0.01 M8 16v0.01',
@@ -23,6 +25,7 @@ const CHEVRON = 'M9 6l6 6-6 6'
 const LABEL_KEY: Partial<Record<AppMode, string>> = {
   prefs: 'menu.page.prefs',
   query: 'menu.page.query',
+  connections: 'menu.page.connections',
   sys: 'menu.page.sys',
   dba: 'menu.page.dba',
   perms: 'menu.page.perms',
@@ -50,10 +53,11 @@ export function SettingsMenu({ activePage, onPage, account }: Props) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const role = account?.role || 'user'
+  const desktop = isDesktop()
 
   const pages: { key: AppMode; label: string; icon: string }[] = [
     { key: 'prefs', label: t('menu.page.prefs'), icon: PAGE_ICONS.prefs },
-    ...navPagesForRole(role).map((key) => ({
+    ...navPagesForRole(role, desktop).map((key) => ({
       key,
       label: t(LABEL_KEY[key] || `menu.page.${key}`),
       icon: PAGE_ICONS[key] || PAGE_ICONS.query,
@@ -100,7 +104,7 @@ export function SettingsMenu({ activePage, onPage, account }: Props) {
 
       {open && (
         <div className="sm-pop" role="menu">
-          {pages.filter((p) => canOpenPage(role, p.key) || p.key === 'prefs').map((p) => (
+          {pages.filter((p) => canOpenPage(role, p.key, desktop) || p.key === 'prefs').map((p) => (
             <button
               key={p.key}
               type="button"

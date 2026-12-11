@@ -4343,6 +4343,30 @@ button.login-submit.primary:active:not(:disabled) {
   box-sizing: border-box;
 }
 
+/* Desktop connections page: same chrome as web sys .sub-main (centered column, scroll). */
+.conn-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px 0 32px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* Grow to fill free space but never shrink below table content (page scrolls instead). */
+.conn-page > .data-table-wrap {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.conn-page .data-table-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Shared page chrome (DBA / perms / sys) */
 .page-pad {
   padding: 20px 24px 32px;
