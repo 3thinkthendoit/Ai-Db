@@ -12,6 +12,7 @@ const PAGE_ICONS: Record<string, string> = {
   query: 'M5 4h14a1 1 0 0 1 1 1v3H4V5a1 1 0 0 1 1-1z M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9z M7 14h5 M7 17h8',
   sys: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
   connections: 'M7 4h10a1 1 0 0 1 1 1v5H6V5a1 1 0 0 1 1-1z M6 12h12v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7z',
+  settings: 'M12 4l1.8 6.2L20 12l-6.2 1.8L12 20l-1.8-6.2L4 12l6.2-1.8z',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5',
   admin: 'M8 10V8a4 4 0 1 1 8 0v2 M6 10h12v10H6z',
   dba: 'M4 6h16v4H4z M4 14h16v4H4z M8 8v0.01 M8 16v0.01',

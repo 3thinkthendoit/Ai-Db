@@ -16,9 +16,9 @@ assert.equal(canOpenPage('dba', 'admin'), true)
 assert.equal(canOpenPage('user', 'connections'), false)
 assert.equal(canOpenPage('admin', 'connections'), true)
 
-// Desktop: no ticket / permission pages; connections management is local.
-assert.deepEqual(navPagesForRole('user', true), ['query', 'connections'])
-assert.deepEqual(navPagesForRole('admin', true), ['query', 'connections'])
+// Desktop: no ticket / permission pages; connections + LLM settings are local.
+assert.deepEqual(navPagesForRole('user', true), ['query', 'connections', 'settings'])
+assert.deepEqual(navPagesForRole('admin', true), ['query', 'connections', 'settings'])
 assert.equal(canOpenPage('user', 'connections', true), true)
 assert.equal(canOpenPage('user', 'query', true), true)
 assert.equal(canOpenPage('user', 'prefs', true), true)

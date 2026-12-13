@@ -1,7 +1,7 @@
 /** Mirrors navAccess.ts for node specs. */
 
 export function navPagesForRole(role, desktop = false) {
-  if (desktop) return ['query', 'connections']
+  if (desktop) return ['query', 'connections', 'settings']
   const r = (role || 'user').toLowerCase()
   if (r === 'admin') {
     return ['query', 'dba', 'perms', 'admin', 'sys']

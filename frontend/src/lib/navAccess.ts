@@ -2,8 +2,8 @@ import type { AppMode } from '../types'
 
 /** Top-nav / settings pages allowed for a session role (web) or the desktop build. */
 export function navPagesForRole(role: string, desktop = false): AppMode[] {
-  // Desktop has no account / approval flow: local workbench + connections only.
-  if (desktop) return ['query', 'connections']
+  // Desktop has no account / approval flow: local workbench, connections, LLM settings.
+  if (desktop) return ['query', 'connections', 'settings']
   const r = (role || 'user').toLowerCase()
   if (r === 'admin') {
     return ['query', 'dba', 'perms', 'admin', 'sys']
