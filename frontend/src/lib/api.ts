@@ -42,7 +42,7 @@ function invoke<T>(method: string, ...args: unknown[]): Promise<T> {
   return call<T>(method, ...args)
 }
 
-// —— Bound methods (all 23; signatures mirror wailsjs/go/main/App.d.ts) ——
+// —— Bound methods (all 24; signatures mirror wailsjs/go/main/App.d.ts) ——
 
 // connections
 export const ListConnections = (): Promise<Array<config.Connection>> => invoke('ListConnections')
@@ -104,6 +104,7 @@ export const DeleteLLMProfile = (arg1: string): Promise<void> => invoke('DeleteL
 export const ActivateLLMProfile = (arg1: string): Promise<void> => invoke('ActivateLLMProfile', arg1)
 export const SaveLLMSafety = (arg1: boolean, arg2: number, arg3: number): Promise<void> => invoke('SaveLLMSafety', arg1, arg2, arg3)
 export const TestLLMProfile = (arg1: string, arg2: string, arg3: string, arg4: string): Promise<main.LLMTestResult> => invoke('TestLLMProfile', arg1, arg2, arg3, arg4)
+export const ListLLMModels = (arg1: string, arg2: string, arg3: string): Promise<Array<string>> => invoke('ListLLMModels', arg1, arg2, arg3)
 export const SaveLLMConfig = (arg1: config.LLMConfig): Promise<void> => invoke('SaveLLMConfig', arg1)
 
 // agent

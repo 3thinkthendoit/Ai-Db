@@ -12,6 +12,7 @@ import {
 import { useI18n } from '../i18n'
 import type { Locale } from '../locales'
 import { sanitizeStepsForStorage } from '../tasks'
+import { useConfirm } from '../components/ConfirmDialog'
 
 const TABS = [
   { id: 'query', labelKey: 'chat.tab.query' },
@@ -129,6 +130,7 @@ interface Props {
 
 export function AgentWorkspace(props: Props) {
   const { t, locale } = useI18n()
+  const { confirm, confirmNode } = useConfirm()
   const [draft, setDraft] = useState('')
   const [activeTab, setActiveTab] = useState<string>('query')
   const [busy, setBusy] = useState(false)
@@ -308,7 +310,7 @@ export function AgentWorkspace(props: Props) {
       try {
         const allowed = await WritesAllowed()
         if (allowed) {
-          if (!window.confirm(t('agent.writeConfirm'))) return
+          if (!(await confirm(t('agent.writeConfirm')))) return
           confirmWrites = true
         }
       } catch { /* read-only */ }
@@ -776,6 +778,7 @@ export function AgentWorkspace(props: Props) {
           {error && <div className="error-text pad home-err">{error}</div>}
         </div>
       </div>
+      {confirmNode}
     </div>
   )
 }

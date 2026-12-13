@@ -54,6 +54,10 @@ export function ListConnections() {
   return window['go']['main']['App']['ListConnections']();
 }
 
+export function ListLLMModels(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ListLLMModels'](arg1, arg2, arg3);
+}
+
 export function ListLLMProfiles() {
   return window['go']['main']['App']['ListLLMProfiles']();
 }

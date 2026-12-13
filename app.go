@@ -236,6 +236,12 @@ func (a *App) TestLLMProfile(profileID, baseURL, model, apiKey string) LLMTestRe
 	return LLMTestResult{OK: ok, Message: message, Model: resolvedModel, DurationMs: durationMs}
 }
 
+// ListLLMModels fetches the provider's model list (GET /models). Empty form
+// fields fall back to the saved profile.
+func (a *App) ListLLMModels(profileID, baseURL, apiKey string) ([]string, error) {
+	return a.svc.ListLLMModels(a.bgCtx(), a.local(), profileID, baseURL, apiKey)
+}
+
 // SaveLLMConfig updates safety knobs and the active profile endpoint (compat).
 func (a *App) SaveLLMConfig(llm config.LLMConfig) error {
 	return a.svc.SaveLLMConfig(a.bgCtx(), a.local(), llm)

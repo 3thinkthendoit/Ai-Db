@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -191,6 +192,64 @@ func (c *Client) Chat(ctx context.Context, messages []Message, tools []ToolSpec)
 		return Message{}, fmt.Errorf("LLM returned no choices")
 	}
 	return parsed.Choices[0].Message.toMessage(), nil
+}
+
+// Models fetches the provider's model list (OpenAI-compatible GET /models).
+// IDs are deduplicated and sorted; error handling mirrors Chat.
+func (c *Client) Models(ctx context.Context) ([]string, error) {
+	base := strings.TrimRight(c.cfg.BaseURL, "/")
+	if base == "" {
+		return nil, fmt.Errorf("LLM base URL is not configured")
+	}
+	// Cloud hosts need a key; local gateways (Ollama etc.) often do not.
+	if c.cfg.APIKey == "" && !isLocalLLMBase(base) {
+		return nil, fmt.Errorf("LLM API key is not configured")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/models", nil)
+	if err != nil {
+		return nil, err
+	}
+	if c.cfg.APIKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.cfg.APIKey)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+	var parsed struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error,omitempty"`
+	}
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		return nil, fmt.Errorf("invalid LLM response: %w (%s)", err, truncate(string(raw), 200))
+	}
+	if parsed.Error != nil {
+		return nil, fmt.Errorf("LLM error: %s", parsed.Error.Message)
+	}
+	if resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("LLM HTTP %d: %s", resp.StatusCode, truncate(string(raw), 300))
+	}
+	seen := make(map[string]bool, len(parsed.Data))
+	ids := make([]string, 0, len(parsed.Data))
+	for _, m := range parsed.Data {
+		id := strings.TrimSpace(m.ID)
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return ids, nil
 }
 
 func truncate(s string, n int) string {

@@ -31,6 +31,8 @@ export function IsMutatingQuery(arg1:string,arg2:string):Promise<boolean>;
 
 export function ListConnections():Promise<Array<config.Connection>>;
 
+export function ListLLMModels(arg1:string,arg2:string,arg3:string):Promise<Array<string>>;
+
 export function ListLLMProfiles():Promise<Array<config.LLMProfileView>>;
 
 export function ListObjects(arg1:string):Promise<Array<db.ObjectNode>>;

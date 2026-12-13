@@ -6,6 +6,7 @@ import { BodyPortal } from '../lib/portal'
 import {
   ActivateLLMProfile,
   DeleteLLMProfile,
+  ListLLMModels,
   ListLLMProfiles,
   SaveLLMProfile,
   TestLLMProfile,
@@ -46,6 +47,10 @@ export function SettingsView() {
   const [cardResult, setCardResult] = useState<Record<string, { ok: boolean; message: string }>>({})
   const [modalTesting, setModalTesting] = useState(false)
   const [modalTest, setModalTest] = useState<{ ok: boolean; message: string } | null>(null)
+  const [modelsBusy, setModelsBusy] = useState(false)
+  const [modelsList, setModelsList] = useState<string[] | null>(null)
+  const [modelsErr, setModelsErr] = useState('')
+  const [showModels, setShowModels] = useState(false)
   const [deleting, setDeleting] = useState<LLMProfileView | null>(null)
 
   const reload = useCallback(async () => {
@@ -57,10 +62,17 @@ export function SettingsView() {
     void reload().catch((e) => showTip(String(e), 'err'))
   }, [reload, showTip])
 
+  function resetModelsPicker() {
+    setModelsList(null)
+    setModelsErr('')
+    setShowModels(false)
+  }
+
   function startNew() {
     setForm(emptyForm())
     setModalTest(null)
     setModalErr('')
+    resetModelsPicker()
     setEditing(true)
   }
 
@@ -75,6 +87,7 @@ export function SettingsView() {
     })
     setModalTest(null)
     setModalErr('')
+    resetModelsPicker()
     setEditing(true)
   }
 
@@ -175,6 +188,22 @@ export function SettingsView() {
     }
   }
 
+  async function fetchModels() {
+    setModelsBusy(true)
+    setModelsErr('')
+    try {
+      const list = await ListLLMModels(form.id, form.baseUrl, form.apiKey)
+      setModelsList(list || [])
+      setShowModels(true)
+    } catch (e: any) {
+      setModelsList(null)
+      setShowModels(false)
+      setModelsErr(String(e?.message || e))
+    } finally {
+      setModelsBusy(false)
+    }
+  }
+
   const editingHasKey = !!profiles.find((p) => p.id === form.id)?.hasApiKey
 
   return (
@@ -201,11 +230,11 @@ export function SettingsView() {
           <table className="data-table">
             <thead>
               <tr>
-                <th style={{ width: '18%' }}>{t('settings.col.name')}</th>
-                <th style={{ width: '16%' }}>{t('settings.col.model')}</th>
-                <th style={{ width: '28%' }}>{t('settings.col.endpoint')}</th>
-                <th style={{ width: '14%' }}>{t('settings.col.status')}</th>
-                <th style={{ width: '24%' }}>{t('settings.col.actions')}</th>
+                <th style={{ width: '16%' }}>{t('settings.col.name')}</th>
+                <th style={{ width: '14%' }}>{t('settings.col.model')}</th>
+                <th style={{ width: '26%' }}>{t('settings.col.endpoint')}</th>
+                <th style={{ width: '12%' }}>{t('settings.col.status')}</th>
+                <th style={{ width: '32%' }}>{t('settings.col.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -348,14 +377,51 @@ export function SettingsView() {
                   onChange={(e) => setForm({ ...form, baseUrl: e.target.value })}
                 />
               </label>
-              <label>
-                {t('settings.model')}
-                <input
-                  value={form.model}
-                  placeholder="gpt-4o-mini"
-                  onChange={(e) => setForm({ ...form, model: e.target.value })}
-                />
-              </label>
+              <div className="model-field">
+                <div className="model-field-head">
+                  <span>{t('settings.model')}</span>
+                  <button
+                    type="button"
+                    className="sm ghost-link"
+                    disabled={modelsBusy}
+                    onClick={() => void fetchModels()}
+                  >
+                    {modelsBusy ? t('settings.models.fetching') : t('settings.models.fetch')}
+                  </button>
+                </div>
+                <div className="model-menu-wrap">
+                  <input
+                    value={form.model}
+                    placeholder="gpt-4o-mini"
+                    aria-label={t('settings.model')}
+                    onChange={(e) => setForm({ ...form, model: e.target.value })}
+                  />
+                  {showModels && modelsList && (
+                    <div className="host-menu model-fetch-menu" role="listbox">
+                      {modelsList.length === 0 ? (
+                        <div className="model-menu-empty">{t('settings.models.empty')}</div>
+                      ) : (
+                        modelsList.map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            role="option"
+                            aria-selected={m === form.model}
+                            className={`model-menu-item${m === form.model ? ' on' : ''}`}
+                            onClick={() => {
+                              setForm({ ...form, model: m })
+                              setShowModels(false)
+                            }}
+                          >
+                            {m}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+                {modelsErr && <div className="error-text">{modelsErr}</div>}
+              </div>
               <label>
                 {t('settings.apiKey')}
                 {form.id && editingHasKey ? (

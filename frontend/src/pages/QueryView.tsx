@@ -9,6 +9,7 @@ import { ExecuteQuery, ExpandObject, IsMutatingQuery, SetActiveSchema, SubmitMut
 import { useI18n } from '../i18n'
 import { BodyPortal } from '../lib/portal'
 import { SubmitTicketModal } from '../components/SubmitTicketModal'
+import { useConfirm } from '../components/ConfirmDialog'
 import {
   buildCopyToOtherDbSql,
   buildInserts,
@@ -35,6 +36,8 @@ interface Props {
   onActiveSchemaChange?: (schema: string) => void
   /** Node/schema/Agent·Query bar — rendered inside the content pane (not over the tree). */
   toolbar?: ReactNode
+  /** Desktop settings menu pinned to the object pane bottom (SQL surface has no task sidebar). */
+  settingsSlot?: ReactNode
 }
 
 type CtxAction =
@@ -393,8 +396,9 @@ function menuFor(connType: string, node: ObjectNode): MenuEntry[] {
   }
 }
 
-export function QueryView({ active = true, connectionId, connected, connType, objects, activeSchema = '', onRefreshObjects, onAiAnalyze, onActiveSchemaChange, toolbar }: Props) {
+export function QueryView({ active = true, connectionId, connected, connType, objects, activeSchema = '', onRefreshObjects, onAiAnalyze, onActiveSchemaChange, toolbar, settingsSlot }: Props) {
   const { t } = useI18n()
+  const { confirm, confirmNode } = useConfirm()
   const [tabs, setTabs] = useState<EditorTab[]>(() => [makeTab(connType, 'Query 1')])
   const [activeTabId, setActiveTabId] = useState(() => '')
   const [tabCounter, setTabCounter] = useState(1)
@@ -630,7 +634,7 @@ export function QueryView({ active = true, connectionId, connected, connType, ob
           patchTab(tabId, { error: t('query.writeBlocked') })
           return
         }
-        if (!window.confirm(t('query.writeConfirm'))) {
+        if (!(await confirm(t('query.writeConfirm')))) {
           return
         }
       }
@@ -1337,19 +1341,22 @@ export function QueryView({ active = true, connectionId, connected, connType, ob
           <span>{t('query.objects')}</span>
           <button type="button" className="sm" disabled={!connected} onClick={onRefreshObjects}>{t('query.refresh')}</button>
         </div>
-        <ObjectTree
-          active={active}
-          connectionId={connectionId}
-          connected={connected}
-          nodes={objects}
-          selectedSchema={activeSchema}
-          onPick={onPick}
-          onContextMenu={(node, path, x, y) => {
-            const catalog = workbenchCatalog(path, node, connType)
-            if (catalog) onActiveSchemaChange?.(catalog)
-            setCtx({ x, y, node, path })
-          }}
-        />
+        <div className="objects-pane-body">
+          <ObjectTree
+            active={active}
+            connectionId={connectionId}
+            connected={connected}
+            nodes={objects}
+            selectedSchema={activeSchema}
+            onPick={onPick}
+            onContextMenu={(node, path, x, y) => {
+              const catalog = workbenchCatalog(path, node, connType)
+              if (catalog) onActiveSchemaChange?.(catalog)
+              setCtx({ x, y, node, path })
+            }}
+          />
+        </div>
+        {settingsSlot && <div className="objects-pane-foot">{settingsSlot}</div>}
       </aside>
       <div
         className="query-side-splitter"
@@ -1731,6 +1738,7 @@ export function QueryView({ active = true, connectionId, connected, connType, ob
           </div>
         </BodyPortal>
       )}
+      {confirmNode}
     </div>
   )
 }

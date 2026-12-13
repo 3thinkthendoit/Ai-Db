@@ -977,6 +977,57 @@ func (s *Service) TestLLMProfile(ctx context.Context, p Principal, profileID, ba
 	return true, "连接成功", mod, durationMs
 }
 
+// ListLLMModels fetches the provider's model list (GET /models). Empty form
+// fields fall back to the saved profile, mirroring TestLLMProfile (including
+// ignoring the masked-key placeholder). The lock is released before the
+// network call.
+func (s *Service) ListLLMModels(ctx context.Context, p Principal, profileID, baseURL, apiKey string) ([]string, error) {
+	s.mu.Lock()
+	cfg, err := s.ensureCfgLocked(ctx, p)
+	if err != nil {
+		s.mu.Unlock()
+		return nil, err
+	}
+	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	key := strings.TrimSpace(apiKey)
+	if strings.HasPrefix(key, "••••") {
+		key = ""
+	}
+	if profileID != "" {
+		found := false
+		for _, prof := range cfg.LLMProfiles {
+			if prof.ID == profileID {
+				found = true
+				if base == "" {
+					base = prof.BaseURL
+				}
+				if key == "" {
+					key = prof.APIKey
+				}
+				break
+			}
+		}
+		if !found {
+			s.mu.Unlock()
+			return nil, fmt.Errorf("profile not found")
+		}
+	}
+	s.mu.Unlock()
+
+	if base == "" {
+		return nil, fmt.Errorf("请先填写 Base URL")
+	}
+	// SSRF: the request dialls base and echoes the response/error back, so veto
+	// the host first. A nil policy (desktop) allows everything.
+	if err := s.allowLLMBase(ctx, base); err != nil {
+		return nil, err
+	}
+	tctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	client := agent.NewClient(config.LLMConfig{BaseURL: base, APIKey: key})
+	return client.Models(tctx)
+}
+
 // SaveLLMConfig updates safety knobs and mirrors the endpoint onto the active
 // profile (legacy compatibility entry point).
 func (s *Service) SaveLLMConfig(ctx context.Context, p Principal, llm config.LLMConfig) error {

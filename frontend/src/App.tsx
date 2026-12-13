@@ -7,6 +7,7 @@ import { PickConnectionModal } from './components/PickConnectionModal'
 import { DbToolTopNav } from './components/DbToolTopNav'
 import { SettingsMenu } from './components/SettingsMenu'
 import { TasksSidebar } from './components/TasksSidebar'
+import { useConfirm } from './components/ConfirmDialog'
 import { AgentWorkspace } from './pages/AgentWorkspace'
 import { ConnectionsView } from './pages/ConnectionsView'
 import { PrefsView } from './pages/PrefsView'
@@ -79,6 +80,7 @@ interface AppProps {
 
 function App({ account }: AppProps) {
   const { t } = useI18n()
+  const { confirm, confirmNode } = useConfirm()
   const [mode, setMode] = useState<AppMode>('work')
   const [connections, setConnections] = useState<Connection[]>([])
   const [activeConnId, setActiveConnId] = useState('')
@@ -378,7 +380,7 @@ function App({ account }: AppProps) {
   }
 
   async function handleDeleteConn(id: string) {
-    if (!window.confirm(t('conn.deleteConfirm'))) return
+    if (!(await confirm(t('conn.deleteConfirm')))) return
     await DeleteConnection(id)
     setConnectedIds((prev) => {
       const n = new Set(prev)
@@ -530,7 +532,7 @@ function App({ account }: AppProps) {
     let confirmWrites = false
     try {
       if (await WritesAllowed()) {
-        if (!window.confirm(t('agent.writeConfirm'))) {
+        if (!(await confirm(t('agent.writeConfirm')))) {
           throw new Error(t('query.aiCancelled'))
         }
         confirmWrites = true
@@ -562,12 +564,12 @@ function App({ account }: AppProps) {
 
   const workspaceHistory = activeTask?.messages || []
 
-  // DB 工具版始终无任务侧栏；Web SQL 面隐藏侧栏（顶部导航提供入口）。
-  // 桌面端两个工作面都保留侧栏，左下角设置入口与 Agent 面一致。
+  // DB 工具版始终无任务侧栏；SQL 面隐藏任务侧栏（Agent 任务菜单只属于 Agent 面）。
+  // Web SQL 面入口由顶部导航提供；桌面 SQL 面入口由对象树底部设置插槽提供。
   const dbtool = uiEdition === 'dbtool'
   const webTopNav = !isDesktop() && !!account
   const hideTaskSidebar =
-    dbtool || (!isDesktop() && mode === 'work' && workSurface === 'sql')
+    dbtool || (mode === 'work' && workSurface === 'sql')
 
   return (
     <div className={`layout${hideTaskSidebar ? ' sql-focus' : ''}${webTopNav ? ' dbtool-edition' : ''}`}>
@@ -830,6 +832,25 @@ function App({ account }: AppProps) {
                         onActiveSchemaChange={setActiveSchema}
                         onAiAnalyze={runAiAnalyze}
                         toolbar={workSurface === 'sql' ? workBar : undefined}
+                        settingsSlot={
+                          isDesktop() ? (
+                            <SettingsMenu
+                              activePage={menuActivePage}
+                              onPage={openWorkPage}
+                              account={
+                                account
+                                  ? {
+                                      username: account.username,
+                                      role: account.role,
+                                      displayName: account.displayName,
+                                      avatar: account.avatar,
+                                      onLogout: account.onLogout,
+                                    }
+                                  : undefined
+                              }
+                            />
+                          ) : undefined
+                        }
                       />
                     </div>
                   </div>
@@ -862,7 +883,11 @@ function App({ account }: AppProps) {
           />
         )}
         {mode === 'prefs' && <PrefsView />}
-        {mode === 'settings' && (isDesktop() || account?.role === 'admin') && <SettingsView />}
+        {mode === 'settings' && (isDesktop() || account?.role === 'admin') && (
+          <div className="conn-page">
+            <SettingsView />
+          </div>
+        )}
         {mode === 'profile' && account && (
           <ProfileView onUpdated={account.onProfileUpdated} />
         )}
@@ -925,6 +950,7 @@ function App({ account }: AppProps) {
           }}
         />
       )}
+      {confirmNode}
     </div>
   )
 }

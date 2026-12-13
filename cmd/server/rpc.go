@@ -382,6 +382,21 @@ func (s *server) registerAPIRoutes(mux *http.ServeMux) {
 		ok, message, resolvedModel, durationMs := s.svc.TestLLMProfile(ctx, p, profileID, baseURL, model, apiKey)
 		return llmTestResult{OK: ok, Message: message, Model: resolvedModel, DurationMs: durationMs}, nil
 	})
+	s.route(mux, "ListLLMModels", func(ctx context.Context, p app.Principal, args []json.RawMessage) (any, error) {
+		profileID, err := argString(args, 0)
+		if err != nil {
+			return nil, err
+		}
+		baseURL, err := argString(args, 1)
+		if err != nil {
+			return nil, err
+		}
+		apiKey, err := argString(args, 2)
+		if err != nil {
+			return nil, err
+		}
+		return s.svc.ListLLMModels(ctx, p, profileID, baseURL, apiKey)
+	})
 	s.route(mux, "SaveLLMConfig", func(ctx context.Context, p app.Principal, args []json.RawMessage) (any, error) {
 		llm, err := argJSON[config.LLMConfig](args, 0)
 		if err != nil {

@@ -65,7 +65,7 @@ var apiMethods = []string{
 	"CreateDatabaseOptions", "CreateDatabase",
 	"SetActiveSchema", "IsMutatingQuery", "WritesAllowed", "GetLLMConfig",
 	"ListLLMProfiles", "SaveLLMProfile", "DeleteLLMProfile", "ActivateLLMProfile",
-	"SaveLLMSafety", "TestLLMProfile", "SaveLLMConfig", "AgentChat",
+	"SaveLLMSafety", "TestLLMProfile", "ListLLMModels", "SaveLLMConfig", "AgentChat",
 	"ListMutations", "ListQueryAudit", "SubmitMutation", "ApproveMutation", "ExecuteMutation", "RejectMutation", "RollbackMutation",
 	"ListConnectionCatalog", "ListGrants", "ListPrivilegeRequests", "SubmitPrivilegeRequest",
 	"ApprovePrivilegeRequest", "RejectPrivilegeRequest", "RevokeGrant",
@@ -80,8 +80,8 @@ func TestRegisterAPIRoutes(t *testing.T) {
 	mux := http.NewServeMux()
 	s.registerAPIRoutes(mux) // must not panic
 
-	if len(apiMethods) != 37 {
-		t.Fatalf("expected 37 API methods, got %d", len(apiMethods))
+	if len(apiMethods) != 38 {
+		t.Fatalf("expected 38 API methods, got %d", len(apiMethods))
 	}
 	for _, m := range apiMethods {
 		req := httptest.NewRequest(http.MethodPost, "/api/"+m, strings.NewReader(`{"args":[]}`))

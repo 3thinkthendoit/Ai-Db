@@ -112,6 +112,7 @@ var auditedRPCMethods = map[string]bool{
 	"AgentChat":          true,
 	"TestConnection":     true,
 	"TestLLMProfile":     true,
+	"ListLLMModels":      true,
 	"ExecuteQuery":       true,
 	"CreateDatabase":     true,
 	"SubmitMutation":           true,
